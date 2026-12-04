@@ -66,7 +66,10 @@
   var SUPABASE_URL = "https://dhlrfnxsznsfpxiqutxj.supabase.co";
   var SUPABASE_KEY = "sb_publishable_b3nai5_YvWYGybn9Q03adw_SqVCbn8y"; // publishable: insert-only
 
-  var game = new URLSearchParams(location.search).get("game");
+  var params = new URLSearchParams(location.search);
+  var game = params.get("game");
+  var version = (params.get("v") || "").slice(0, 32); // sent by the in-game button
+  var os = (params.get("os") || "web").slice(0, 32);
   if (!GAMES[game]) { game = "astrobattle"; }
   document.getElementById("title").textContent = GAMES[game] + " - support and feedback";
   document.title = GAMES[game] + " - support and feedback";
@@ -102,7 +105,7 @@
         "Authorization": "Bearer " + SUPABASE_KEY,
         "Prefer": "return=minimal"
       },
-      body: JSON.stringify([{ app: game, name: "feedback", properties: properties, os: "web" }])
+      body: JSON.stringify([{ app: game, name: "feedback", properties: properties, os: os, game_version: version || null }])
     }).then(function (response) {
       if (!response.ok) { throw new Error(response.status); }
       form.reset();
