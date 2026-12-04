@@ -1,4 +1,7 @@
 {
+    "1.5.3": {
+        "moreGamesUrl": "https://benjaminrsmith.com/projects"
+    },
         "1.5.0": {
         "showDialogOnStart": true,
         "showAppStoreDownloadButton": true,
