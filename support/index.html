@@ -75,6 +75,10 @@
         <legend>If I made one update, what should it be?</legend>
         <div class="picks" id="next"></div>
       </fieldset>
+      <fieldset id="hard-set" hidden>
+        <legend>How is the difficulty? <span class="hint">(optional)</span></legend>
+        <div class="picks" id="hard"></div>
+      </fieldset>
       <fieldset id="fun-set">
         <legend>How fun was it?</legend>
         <div class="picks" id="fun"></div>
@@ -145,6 +149,7 @@
       next: [["waves", "More waves"], ["enemies", "New enemy ships"], ["turrets", "New turrets"],
              ["ship", "Upgrades for my main ship"], ["actions", "More control during battles"],
              ["modes", "New game modes"], ["graphics", "Better graphics and effects"]],
+      hard: [["easy", "Too easy"], ["right", "About right"], ["hard", "Too hard"]],
       note: "New ships? Turrets? Things that annoy you? Bugs?"
     }
   };
@@ -159,7 +164,9 @@
       // shuffled so the first option does not collect the lazy taps; "Something else" stays last
       var options = extra.next.slice().sort(function () { return Math.random() - 0.5; });
       picks("next", options.concat([["other", "Something else"]]));
+      picks("hard", extra.hard);
       document.getElementById("next-set").hidden = false;
+      document.getElementById("hard-set").hidden = false;
       ["fun-set", "clear-set", "stopped-set"].forEach(function (id) { document.getElementById(id).hidden = true; });
       document.getElementById("note").textContent = extra.note;
     } else {
@@ -167,7 +174,8 @@
     }
     document.getElementById("title").textContent = GAMES[game] + " - quick survey";
     document.title = GAMES[game] + " - quick survey";
-    document.getElementById("sub").textContent = extra ? "One tap, about 10 seconds. It all helps." : "Three taps, about 30 seconds. It all helps.";
+    document.getElementById("sub").textContent = "Three taps, about 30 seconds. It all helps.";
+    document.getElementById("sub").hidden = !!extra;
     document.getElementById("text-label").innerHTML = 'Anything else? <span class="hint">(optional)</span>';
     document.getElementById("text").style.minHeight = "110px";
   }
@@ -203,6 +211,7 @@
       if (picked("clear")) { properties.clear = Number(picked("clear")); }
       if (picked("stopped")) { properties.stopped = picked("stopped"); }
       if (picked("next")) { properties.next = picked("next"); }
+      if (picked("hard")) { properties.hard = picked("hard"); }
     }
 
     send.disabled = true;
