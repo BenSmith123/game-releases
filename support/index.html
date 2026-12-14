@@ -185,10 +185,10 @@
   icon.src = game + ".png";
 
   var form = document.getElementById("form");
-  var status = document.getElementById("status");
+  var statusLine = document.getElementById("status"); // not "status": that name is window.status, a string
   var send = document.getElementById("send");
 
-  function show(message, kind) { status.textContent = message; status.className = kind; }
+  function show(message, kind) { statusLine.textContent = message; statusLine.className = kind; }
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
