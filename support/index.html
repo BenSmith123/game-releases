@@ -45,17 +45,55 @@
   #status { margin: 16px 0 0; min-height: 1.5em; }
   .ok { color: #7be08f; } .err { color: #ff8f8f; }
   .trap { position: absolute; left: -9999px; }
+  /* survey mode (?form=survey): tap rows above the message box */
+  .survey-only { display: none; }
+  body.survey .survey-only { display: block; }
+  fieldset { margin: 18px 0 0; padding: 0; border: 0; }
+  legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+  .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .picks label { margin: 0; font-weight: 400; cursor: pointer; }
+  .picks input { position: absolute; opacity: 0; }
+  .picks span {
+    display: block; min-width: 48px; padding: 10px 14px; text-align: center;
+    background: var(--field); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .picks input:checked + span { background: var(--button); color: var(--button-text); border-color: transparent; font-weight: 700; }
+  .picks input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .note { margin: 0 0 6px; font-size: 15px; color: var(--muted); }
 </style>
 </head>
 <body>
 <main>
   <img id="icon" alt="" hidden>
   <h1 id="title">Support and feedback</h1>
-  <p class="sub">Found a bug, need help, or have an idea? Send it here. The developer reads every message.</p>
+  <p class="sub" id="sub">Found a bug, need help, or have an idea? Send it here. The developer reads every message.</p>
 
   <form id="form" novalidate>
-    <label for="text">Your message</label>
-    <textarea id="text" maxlength="1500" required></textarea>
+    <div class="survey-only">
+      <fieldset id="next-set" hidden>
+        <legend>If I made one update, what should it be?</legend>
+        <div class="picks" id="next"></div>
+      </fieldset>
+      <fieldset id="fun-set">
+        <legend>How fun was it?</legend>
+        <div class="picks" id="fun"></div>
+        <div class="ends"><span>Not fun</span><span>Loved it</span></div>
+      </fieldset>
+      <fieldset id="clear-set">
+        <legend>How easy was it to understand what to do?</legend>
+        <div class="picks" id="clear"></div>
+        <div class="ends"><span>Lost</span><span>Very clear</span></div>
+      </fieldset>
+      <fieldset id="stopped-set">
+        <legend>Why did you stop playing?</legend>
+        <div class="picks" id="stopped"></div>
+      </fieldset>
+    </div>
+
+    <label for="text" id="text-label">Your message</label>
+    <p class="note survey-only" id="note">Character ideas? Mob ideas? Effects? Accessibility? Bugs?</p>
+    <textarea id="text" maxlength="1500"></textarea>
 
     <label for="reply">Your email <span class="hint">(optional - only if you want a reply)</span></label>
     <input id="reply" type="email" maxlength="120" autocomplete="email" placeholder="you@example.com">
@@ -80,10 +118,59 @@
   var game = params.get("game");
   var version = (params.get("v") || "").slice(0, 32); // sent by the in-game button
   var os = (params.get("os") || "web").slice(0, 32);
+  var survey = params.get("form") === "survey";
+  var player = (params.get("u") || "").replace(/[^0-9a-zA-Z-]/g, "").slice(0, 64); // the game's anonymous player id
   if (!GAMES[game]) { game = "astrobattle"; }
   document.getElementById("title").textContent = GAMES[game] + " - support and feedback";
   document.title = GAMES[game] + " - support and feedback";
-  document.body.className = game; // per-game theme (CSS above)
+  document.body.className = game + (survey ? " survey" : ""); // per-game theme (CSS above)
+
+  // survey mode: three tap questions, then the message box as an optional "anything else"
+  var STOPPED = [["time", "Out of time"], ["hard", "Too hard"], ["repetitive", "Got repetitive"],
+                 ["nothing_left", "Nothing left to unlock"], ["bug", "A bug"]];
+  function picks(id, options) {
+    var box = document.getElementById(id);
+    options.forEach(function (option) {
+      var label = document.createElement("label");
+      var input = document.createElement("input");
+      var face = document.createElement("span");
+      input.type = "radio"; input.name = id; input.value = option[0];
+      face.textContent = option[1];
+      label.appendChild(input); label.appendChild(face); box.appendChild(label);
+    });
+  }
+  // a game listed here asks its one "next" question in place of the three default ones
+  var EXTRA = {
+    astrobattle: {
+      next: [["waves", "More waves"], ["enemies", "New enemy ships"], ["turrets", "New turrets"],
+             ["ship", "Upgrades for my main ship"], ["actions", "More control during battles"],
+             ["modes", "New game modes"], ["graphics", "Better graphics and effects"]],
+      note: "New ships? Turrets? Things that annoy you? Bugs?"
+    }
+  };
+  function picked(id) {
+    var input = document.querySelector('input[name="' + id + '"]:checked');
+    return input ? input.value : null;
+  }
+  var extra = survey ? EXTRA[game] : null;
+  if (survey) {
+    var scale = [1, 2, 3, 4, 5].map(function (n) { return [String(n), String(n)]; });
+    if (extra) {
+      // shuffled so the first option does not collect the lazy taps; "Something else" stays last
+      var options = extra.next.slice().sort(function () { return Math.random() - 0.5; });
+      picks("next", options.concat([["other", "Something else"]]));
+      document.getElementById("next-set").hidden = false;
+      ["fun-set", "clear-set", "stopped-set"].forEach(function (id) { document.getElementById(id).hidden = true; });
+      document.getElementById("note").textContent = extra.note;
+    } else {
+      picks("fun", scale); picks("clear", scale); picks("stopped", STOPPED);
+    }
+    document.getElementById("title").textContent = GAMES[game] + " - quick survey";
+    document.title = GAMES[game] + " - quick survey";
+    document.getElementById("sub").textContent = extra ? "One tap, about 10 seconds. It all helps." : "Three taps, about 30 seconds. It all helps.";
+    document.getElementById("text-label").innerHTML = 'Anything else? <span class="hint">(optional)</span>';
+    document.getElementById("text").style.minHeight = "110px";
+  }
 
   var icon = document.getElementById("icon");
   icon.onload = function () { icon.hidden = false; }; // games without an icon file stay icon-less
@@ -100,11 +187,23 @@
     var text = document.getElementById("text").value.trim();
     var reply = document.getElementById("reply").value.trim();
     if (document.getElementById("website").value) { return; } // bots fill hidden fields
-    if (text.length < 3) { show("Please write a message first.", "err"); return; }
+    if (!survey && text.length < 3) { show("Please write a message first.", "err"); return; }
+    if (survey && !extra && !picked("fun")) { show("Please tap a score for the first question.", "err"); return; }
+    if (survey && extra && !picked("next")) { show("Please tap one option first.", "err"); return; }
+    if (survey && picked("next") === "other" && text.length < 3) { show("Please write what you would like below.", "err"); return; }
     if (reply && !/^\S+@\S+\.\S+$/.test(reply)) { show("That email address looks wrong.", "err"); return; }
 
-    var properties = { text: text, source: "web" };
+    var properties = { source: "web" };
+    if (text) { properties.text = text; }
     if (reply) { properties.reply_to = reply; }
+    if (player) { properties.player = player; }
+    if (survey) {
+      properties.kind = "survey";
+      if (picked("fun")) { properties.fun = Number(picked("fun")); }
+      if (picked("clear")) { properties.clear = Number(picked("clear")); }
+      if (picked("stopped")) { properties.stopped = picked("stopped"); }
+      if (picked("next")) { properties.next = picked("next"); }
+    }
 
     send.disabled = true;
     show("Sending...", "");

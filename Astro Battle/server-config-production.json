@@ -1,6 +1,10 @@
 {
     "1.5.3": {
-        "moreGamesUrl": "https://benjaminrsmith.com/projects"
+        "moreGamesUrl": "https://benjaminrsmith.com/projects",
+        "supportUrl": "https://bensmith123.github.io/game-releases/support/?game=astrobattle&form=survey",
+        "showDialogOnStart": true,
+        "gameStartDialogTitle": "What should I build next?",
+        "gameStartDialogDescription": "I'm planning a big update and I'd love your vote.##It takes one tap:#Settings > Send feedback"
     },
         "1.5.0": {
         "showDialogOnStart": true,
